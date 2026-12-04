@@ -1,0 +1,36 @@
+# Local Netlify linkage and site metadata
+.netlify/
+
+# Expo generated caches / exports
+.expo/
+**/.expo-web-check/
+**/dist/
+**/web-build/
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Expo / React Native
+android/
+ios/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Build outputs and local state
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Keys and certificates
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision

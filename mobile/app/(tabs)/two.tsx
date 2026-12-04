@@ -1,0 +1,45 @@
+import React from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCart } from '../../src/context/CartContext';
+export default function OrdersScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{from?:string}>();
+  const { demoOrders, stateReady } = useCart();
+  const fromProfile = params.from === 'profile';
+  return <View style={s.page}><StatusBar style="dark"/><ScrollView contentContainerStyle={s.content}>
+    <TouchableOpacity style={s.backButton} onPress={() => fromProfile ? router.replace('/profile') : (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}><Text style={s.back}>‹  {fromProfile ? 'Back to My Account' : 'Back'}</Text></TouchableOpacity>
+    <Text style={s.eyebrow}>YOUR ACTIVITY</Text><Text style={s.title}>Your orders</Text><Text style={s.subtitle}>Your recent orders and updates, all in one place.</Text>
+    {!stateReady ? <View style={s.card}><Text style={s.body}>Loading your saved orders...</Text></View> : demoOrders.length === 0 ? <View style={s.card}>
+      <View style={s.illustration}><Text style={s.bagEmoji}>ORDERS</Text></View><Text style={s.cardTitle}>Nothing on the way. Yet!</Text>
+      <Text style={s.body}>Your completed demo orders will appear here. Real order tracking will be connected to the backend later.</Text>
+      <TouchableOpacity style={s.button} onPress={() => router.push('/restaurants')}><Text style={s.buttonText}>Explore restaurants -&gt;</Text></TouchableOpacity>
+    </View> : <>
+      <View style={s.note}><Text style={s.noteText}>DEMO HISTORY - STORED ON THIS DEVICE ONLY</Text></View>
+      {demoOrders.map(order => <View key={order.id} style={s.orderCard}>
+        <View style={s.orderTop}><Text style={s.restaurant}>{order.restaurantName}</Text><Text style={s.status}>{order.status}</Text></View>
+        <Text style={s.meta}>{order.id} - {new Date(order.createdAt).toLocaleString()}</Text><Text style={s.meta}>{order.deliveryAddress} - {order.method}</Text>
+        {order.items.map((item,index) => <Text key={item.id+index} style={s.itemLine}>{item.quantity} x {item.itemName} - INR {(item.unitPrice*item.quantity).toFixed(0)}</Text>)}
+        <View style={s.totalRow}><Text style={s.totalLabel}>Sample total</Text><Text style={s.total}>INR {order.total.toFixed(0)}</Text></View>
+      </View>)}
+      <Text style={s.disclaimer}>These are prototype records only. No restaurant received these orders and no delivery was arranged.</Text>
+      <TouchableOpacity style={s.button} onPress={() => router.push('/restaurants')}><Text style={s.buttonText}>Order again -&gt;</Text></TouchableOpacity>
+    </>}
+  </ScrollView></View>;
+}
+const s=StyleSheet.create({
+ page:{flex:1,backgroundColor:'#F8F8F4'},content:{width:'100%',maxWidth:680,alignSelf:'center',padding:22,paddingTop:20,paddingBottom:42},
+ backButton:{alignSelf:'flex-start',paddingVertical:6,paddingRight:12,marginBottom:18},back:{fontSize:13,color:'#252A33',fontWeight:'800'},
+ eyebrow:{color:'#899187',fontSize:9,fontWeight:'900',letterSpacing:1.5},title:{color:'#1D2C22',fontSize:30,fontWeight:'900',marginTop:5},
+ subtitle:{color:'#7C867C',fontSize:12,lineHeight:18,marginTop:7},card:{backgroundColor:'#FFFFFF',borderRadius:23,borderWidth:1,borderColor:'#E9EDE6',padding:24,alignItems:'center',marginTop:25},
+ illustration:{width:116,height:108,borderRadius:30,backgroundColor:'#EEF4EA',alignItems:'center',justifyContent:'center'},bagEmoji:{fontSize:12,fontWeight:'900',color:'#39764B'},
+ cardTitle:{color:'#1D2C22',fontSize:19,fontWeight:'900',marginTop:22,textAlign:'center'},body:{color:'#7C867C',fontSize:12,lineHeight:19,textAlign:'center',marginTop:8,maxWidth:340},
+ button:{backgroundColor:'#174B32',borderRadius:12,paddingHorizontal:20,paddingVertical:14,marginTop:22,alignSelf:'center'},buttonText:{color:'#FFFFFF',fontSize:11,fontWeight:'900'},
+ note:{backgroundColor:'#F0F3ED',borderRadius:9,paddingHorizontal:11,paddingVertical:9,marginTop:20,alignSelf:'flex-start'},noteText:{color:'#788575',fontSize:8,fontWeight:'900',letterSpacing:0.6},
+ orderCard:{backgroundColor:'#FFFFFF',borderRadius:17,borderWidth:1,borderColor:'#E9EDE6',padding:17,marginTop:13},orderTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
+ restaurant:{color:'#1D2C22',fontSize:15,fontWeight:'900',flex:1},status:{color:'#39764B',fontSize:9,fontWeight:'900'},meta:{color:'#899187',fontSize:9,marginTop:7},
+ itemLine:{color:'#536055',fontSize:11,marginTop:9},totalRow:{flexDirection:'row',justifyContent:'space-between',borderTopWidth:1,borderColor:'#E9EDE6',paddingTop:11,marginTop:12},
+ totalLabel:{color:'#69746B',fontSize:11,fontWeight:'700'},total:{color:'#1D2C22',fontSize:14,fontWeight:'900'},
+ disclaimer:{color:'#92734A',backgroundColor:'#FFF5E6',padding:12,borderRadius:10,fontSize:10,lineHeight:15,marginTop:14}
+});
