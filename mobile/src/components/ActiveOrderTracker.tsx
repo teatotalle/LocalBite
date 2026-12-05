@@ -6,7 +6,7 @@ import { useWallet } from '../context/WalletContext';
 
 const steps = ['Preparing', 'On the way', 'Delivered'] as const;
 const HANDLE = 54;
-const HOST_WIDTH = 190;
+const HOST_WIDTH = HANDLE;
 const EDGE = 2;
 const TOP_GUARD = 76;
 const BOTTOM_GUARD = 92;
@@ -116,10 +116,8 @@ export default function ActiveOrderTracker() {
       <View accessibilityRole="button" accessibilityLabel={'Drag to move. Tap to open order details. ' + order.status + '. ' + order.restaurantName}
         onMouseEnter={() => { setHovered(true); wake(); }} onMouseLeave={() => { setHovered(false); wake(); }}
         style={[s.sideButton, rightDock ? s.sideButtonRight : s.sideButtonLeft]}>
-        {rightDock && (hovered && Platform.OS === 'web') && <View style={s.sideCopy}><Text numberOfLines={1} style={s.sideTitle}>{order.status === 'Preparing' ? 'Preparing' : 'On the way'}</Text><Text numberOfLines={1} style={s.sideSub}>{order.restaurantName}{order.status === 'Preparing' && remaining > 0 ? ' · ' + countdown : ''}</Text></View>}
-        {!rightDock && <View style={s.sideIcon}><Text style={s.sideIconText}>⌁</Text></View>}
-        {rightDock && <View style={s.sideIcon}><Text style={s.sideIconText}>⌁</Text></View>}
-        {!rightDock && (hovered && Platform.OS === 'web') && <View style={s.sideCopy}><Text numberOfLines={1} style={s.sideTitle}>{order.status === 'Preparing' ? 'Preparing' : 'On the way'}</Text><Text numberOfLines={1} style={s.sideSub}>{order.restaurantName}{order.status === 'Preparing' && remaining > 0 ? ' · ' + countdown : ''}</Text></View>}
+        <View style={s.sideIcon}><Text style={s.sideIconText}>⌁</Text></View>
+        {(hovered && Platform.OS === 'web') && <View pointerEvents="none" style={[s.sideCopy, rightDock ? s.sideCopyRight : s.sideCopyLeft]}><Text numberOfLines={1} style={s.sideTitle}>{order.status === 'Preparing' ? 'Preparing' : 'On the way'}</Text><Text numberOfLines={1} style={s.sideSub}>{order.restaurantName}{order.status === 'Preparing' && remaining > 0 ? ' · ' + countdown : ''}</Text></View>}
       </View>
     </Animated.View>
   );
@@ -139,8 +137,8 @@ const s = StyleSheet.create({
  pill:{width:'100%',maxWidth:520,backgroundColor:'#174B32',borderRadius:16,paddingHorizontal:15,paddingVertical:12,flexDirection:'row',alignItems:'center',gap:10,elevation:10,shadowColor:'#000',shadowOpacity:0.15,shadowRadius:12,shadowOffset:{width:0,height:4}},
  pillDot:{width:10,height:10,borderRadius:5,backgroundColor:'#FEEE00'},pillCopy:{flex:1},pillTitle:{color:'#FFF',fontSize:12,fontWeight:'900'},pillSub:{color:'#D7E7DC',fontSize:9,marginTop:3},pillArrow:{color:'#FFF',fontSize:19},
  draggableHost:{position:'absolute',left:0,top:0,width:HOST_WIDTH,zIndex:100,elevation:18},
- sideButton:{minWidth:HANDLE,minHeight:HANDLE,maxWidth:HOST_WIDTH,flexDirection:'row',alignItems:'center',gap:8,padding:5,paddingRight:10,backgroundColor:'#174B32',borderRadius:30,elevation:9,shadowColor:'#000',shadowOpacity:0.2,shadowRadius:9,shadowOffset:{width:0,height:3}},sideButtonLeft:{alignSelf:'flex-start',flexDirection:'row'},sideButtonRight:{alignSelf:'flex-end',flexDirection:'row-reverse'},
- sideIcon:{width:44,height:44,borderRadius:22,backgroundColor:'#FEEE00',borderWidth:3,borderColor:'#174B32',alignItems:'center',justifyContent:'center'},sideIconText:{color:'#174B32',fontSize:21,fontWeight:'900'},sideCopy:{maxWidth:128},sideTitle:{color:'#FFF',fontSize:10,fontWeight:'900'},sideSub:{color:'#D7E7DC',fontSize:8,marginTop:2},
+ sideButton:{width:HANDLE,height:HANDLE,alignItems:'center',justifyContent:'center',padding:5,backgroundColor:'#174B32',borderRadius:30,elevation:9,shadowColor:'#000',shadowOpacity:0.2,shadowRadius:9,shadowOffset:{width:0,height:3},position:'relative'},sideButtonLeft:{alignSelf:'flex-start'},sideButtonRight:{alignSelf:'flex-end'},
+ sideIcon:{width:44,height:44,borderRadius:22,backgroundColor:'#FEEE00',borderWidth:3,borderColor:'#174B32',alignItems:'center',justifyContent:'center'},sideIconText:{color:'#174B32',fontSize:21,fontWeight:'900'},sideCopy:{position:'absolute',top:7,maxWidth:132,minWidth:116,backgroundColor:'#174B32',paddingHorizontal:9,paddingVertical:7,borderRadius:12,elevation:8,shadowColor:'#000',shadowOpacity:0.16,shadowRadius:7,shadowOffset:{width:0,height:2}},sideCopyLeft:{left:52},sideCopyRight:{right:52},sideTitle:{color:'#FFF',fontSize:10,fontWeight:'900'},sideSub:{color:'#D7E7DC',fontSize:8,marginTop:2},
  panel:{width:'100%',maxWidth:520,backgroundColor:'#FFF',borderRadius:18,padding:16,borderWidth:1,borderColor:'#E5EAE2',elevation:12,shadowColor:'#000',shadowOpacity:0.14,shadowRadius:14,shadowOffset:{width:0,height:5}},
  row:{flexDirection:'row',alignItems:'flex-start'},copy:{flex:1},eyebrow:{fontSize:8,color:'#829087',fontWeight:'900',letterSpacing:1},title:{fontSize:15,color:'#1D2C22',fontWeight:'900',marginTop:5},sub:{fontSize:10,color:'#647268',marginTop:4},close:{width:28,height:28,borderRadius:14,backgroundColor:'#F0F3EF',alignItems:'center',justifyContent:'center'},closeText:{fontSize:20,color:'#59665D'},
  track:{flexDirection:'row',justifyContent:'space-between',marginTop:18},step:{alignItems:'center',gap:6,flex:1},dot:{width:11,height:11,borderRadius:6,backgroundColor:'#DCE3DC'},dotOn:{backgroundColor:'#1E8B55'},stepText:{fontSize:8,color:'#929B92',fontWeight:'700'},stepTextOn:{color:'#1E5738',fontWeight:'900'},
