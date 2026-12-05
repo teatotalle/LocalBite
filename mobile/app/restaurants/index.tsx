@@ -1,9 +1,10 @@
 import React from 'react';
-import {Image,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {useRouter} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import {restaurants} from '../../src/data/catalog';
 import {useCart} from '../../src/context/CartContext';
+import BusinessListingCard from '../../src/components/BusinessListingCard';
 export default function RestaurantsScreen(){
  const router=useRouter();const {deliveryAddress,selectedLocality,items,itemCount,subtotal}=useCart();
  const available=[...restaurants].sort((a,b)=>Number(Boolean(b.localities.includes(selectedLocality)))-Number(Boolean(a.localities.includes(selectedLocality))));
@@ -13,7 +14,7 @@ export default function RestaurantsScreen(){
  <TouchableOpacity style={s.search} onPress={()=>router.push('/(tabs)/search')}><Text style={s.searchIcon}>⌕</Text><Text style={s.searchText}>Search restaurants, cuisines or dishes</Text><Text style={s.searchTag}>SEARCH</Text></TouchableOpacity>
  <View style={s.banner}><Text style={s.bannerTag}>LOCAL DEALS</Text><Text style={s.bannerTitle}>Something delicious is waiting.</Text><Text style={s.bannerSub}>{selectedLocality ? 'Discover offers from restaurants serving '+selectedLocality+'.' : 'Browse local favourites. Choose a service area to check delivery availability.'}</Text><Text style={s.bannerEmoji}>🍽️</Text></View>
  <View style={s.section}><View><Text style={s.sectionTitle}>{selectedLocality ? 'Recommended in your area' : 'Popular restaurants'}</Text><Text style={s.sectionSub}>{available.length+' restaurants listed · serving '+selectedLocality+' shown first'}</Text></View></View>
- {available.length===0?<View style={s.empty}><Text style={s.emptyTitle}>No restaurants listed here yet</Text><Text style={s.sub}>Try another delivery locality.</Text></View>:available.map(r=><TouchableOpacity key={r.id} style={s.restaurant} onPress={()=>router.push({pathname:'/restaurants/[id]',params:{id:r.id}})}><Image source={{uri:r.hero}} style={s.restaurantArt}/><View style={s.restaurantCopy}><View style={s.nameRow}><Text style={s.restaurantName}>{r.name}</Text><Text style={s.rating}>★ {r.rating}</Text></View><Text style={s.cuisine}>{r.cuisine}</Text><Text style={s.meta}>{r.eta} · {r.offer}</Text><Text style={s.fee}>{!selectedLocality?'Choose an area to check delivery':r.localities.includes(selectedLocality)?'Serves '+selectedLocality+' · Delivery from ₹'+(r.feeByLocality[selectedLocality]??'—'):'Does not currently serve '+selectedLocality+' · Other areas may be available'} · Min order ₹{r.minOrder}</Text><Text style={s.menu}>VIEW MENU  ›</Text></View></TouchableOpacity>)}
+ {available.length===0?<View style={s.empty}><Text style={s.emptyTitle}>No restaurants listed here yet</Text><Text style={s.sub}>Try another delivery locality.</Text></View>:available.map(r=><BusinessListingCard key={r.id} business={r} locality={selectedLocality} onPress={()=>router.push({pathname:'/restaurants/[id]',params:{id:r.id}})}/>)}
  <Text style={s.demo}>DEMO PREVIEW · Restaurants, ratings, offers, fees and menus are sample data</Text>
  </ScrollView>{itemCount>0&&<TouchableOpacity style={s.cartBar} onPress={()=>router.push('/cart')}><View><Text style={s.cartTitle}>{itemCount} item(s) in your cart</Text><Text style={s.cartSub}>₹{subtotal.toFixed(0)} · {items[0]?.restaurantName}</Text></View><Text style={s.cartAction}>View cart ›</Text></TouchableOpacity>}</View>;
 }
