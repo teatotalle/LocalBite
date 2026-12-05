@@ -2,13 +2,16 @@ import React,{useMemo,useState} from 'react';
 import {Alert,ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {useRouter} from 'expo-router';
 import {useCart} from '../src/context/CartContext';
+import {useWallet} from '../src/context/WalletContext';
+import {isWithinKanyakumariDistrict,OUTSIDE_SERVICE_AREA_MESSAGE,OUTSIDE_SERVICE_AREA_TITLE} from '../src/lib/serviceArea';
 
 const money=(n:number)=>'₹'+n.toFixed(0);
 const instructions=['Leave at the door',"Don't ring the bell",'Leave at security','Avoid calling'];
-type Payment='UPI'|'COD'|'Card';
+type Payment='UPI'|'COD'|'Card'|'Wallet';
 export default function CheckoutScreen(){
  const router=useRouter();
  const {items,subtotal,deliveryAddress,activeAddress,createDemoOrder}=useCart();
+ const {balance,ready:walletReady,canSpend,spendDemoFunds}=useWallet();
  const [method,setMethod]=useState<'Delivery'|'Pickup'>('Delivery');
  const [payment,setPayment]=useState<Payment>('COD');
  const [instruction,setInstruction]=useState('');
@@ -18,19 +21,25 @@ export default function CheckoutScreen(){
  const phone=activeAddress?.phone||'';
  const place=()=>{
   if(!items.length){router.replace('/cart');return;}
+  if(method==='Delivery'&&activeAddress&&!isWithinKanyakumariDistrict(activeAddress.latitude,activeAddress.longitude)){
+   Alert.alert(OUTSIDE_SERVICE_AREA_TITLE,OUTSIDE_SERVICE_AREA_MESSAGE,[{text:'Choose another address',onPress:()=>router.push({pathname:'/locality',params:{returnTo:'checkout'}})}]);return;
+  }
   if(method==='Delivery'&&(!activeAddress||!addressText.trim()||!receiverName||!phone)){
    Alert.alert('Delivery details needed','Please select or save a delivery address with receiver name and phone number first.',[{text:'Add address',onPress:()=>router.push({pathname:'/locality',params:{returnTo:'checkout'}})}]);return;
   }
   if(payment==='Card'){Alert.alert('Coming soon','Card payments will be added through a secure payment provider. LocalBite will not store card numbers or CVV details.');return;}
+  if(payment==='Wallet'&&!walletReady){Alert.alert('Wallet loading','Please wait a moment while your wallet balance loads.');return;}
+  if(payment==='Wallet'&&!canSpend(subtotal)){Alert.alert('Insufficient wallet balance','Your demo wallet has '+money(balance)+'. Add demo funds or choose another payment method.',[{text:'Not now',style:'cancel'},{text:'Open wallet',onPress:()=>router.push('/(tabs)/wallet')}]);return;}
+  if(payment==='Wallet'&&!spendDemoFunds(subtotal,'DEMO-CHECKOUT')){Alert.alert('Payment unavailable','Your wallet balance could not be used. Please try again.');return;}
   const order=createDemoOrder({customerName:receiverName||'Pickup customer',method,deliveryInstruction:instruction,deliveryNote:note,paymentMethod:payment});
   if(!order){router.replace('/cart');return;}
-  router.replace({pathname:'/order-confirmation',params:{name:receiverName||'Pickup customer',method,total:String(subtotal),orderId:order.id}});
+  router.replace({pathname:'/order-confirmation',params:{name:receiverName||'Pickup customer',method,total:String(subtotal),orderId:order.id,payment}});
  };
- const paymentOptions:[Payment,string,string][]=[['UPI','UPI · GPay / PhonePe','Pay online using your UPI app'],['COD','Cash on delivery','Pay the restaurant when your order arrives'],['Card','Debit / credit card','Secure card payments · Coming soon']];
+ const paymentOptions:[Payment,string,string][]=[['Wallet','LocalBite Wallet','Pay from your available wallet balance · '+money(balance)],['UPI','UPI · GPay / PhonePe','Pay online using your UPI app'],['COD','Cash on delivery','Pay the restaurant when your order arrives'],['Card','Debit / credit card','Secure card payments · Coming soon']];
  return <View style={s.page}><ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
   <TouchableOpacity onPress={()=>router.canGoBack()?router.back():router.replace('/cart')}><Text style={s.back}>‹  Back to cart</Text></TouchableOpacity>
   <Text style={s.eyebrow}>FINAL STEP</Text><Text style={s.title}>Checkout</Text>
-  <View style={s.notice}><Text style={s.noticeText}>Prototype checkout · No payment will be collected and no restaurant will receive this order yet.</Text></View>
+  <View style={s.notice}><Text style={s.noticeText}>Prototype checkout · Wallet payments only simulate a debit from your sample balance. No real payment is collected and no restaurant receives this order yet.</Text></View>
   <Text style={s.label}>How would you like your order?</Text>
   <View style={s.methods}>{(['Delivery','Pickup'] as const).map(v=><TouchableOpacity key={v} onPress={()=>setMethod(v)} style={[s.method,method===v&&s.selected]}><Text style={[s.methodText,method===v&&s.selectedText]}>{v}</Text></TouchableOpacity>)}</View>
   {method==='Delivery'&&<><View style={s.sectionHeading}><Text style={s.label}>Delivering to</Text><TouchableOpacity onPress={()=>router.push({pathname:'/locality',params:{returnTo:'checkout'}})}><Text style={s.change}>Change</Text></TouchableOpacity></View><View style={s.card}><Text style={s.cardTitle}>{activeAddress?.nickname||activeAddress?.label||'Delivery address'}</Text><Text style={s.body}>{addressText||'No saved address selected'}</Text><View style={s.divider}/><Text style={s.cardTitle}>{receiverName||'Receiver details not saved'}</Text><Text style={s.body}>{phone||'Add a receiver phone number to your saved address'}</Text></View></>}
@@ -38,10 +47,10 @@ export default function CheckoutScreen(){
   <TextInput value={note} onChangeText={setNote} placeholder={method==='Pickup'?'Add a note for the restaurant (optional)':'Add a note for the restaurant or delivery person (optional)'} placeholderTextColor="#858B94" multiline style={[s.input,s.noteInput]}/>
   <Text style={s.label}>Who is receiving your order?</Text><View style={s.card}><Text style={s.cardTitle}>{receiverName||'Pickup customer'}</Text><Text style={s.body}>{phone||'Use your saved address receiver details for delivery.'}</Text>{method==='Delivery'&&<TouchableOpacity onPress={()=>router.push({pathname:'/locality',params:{returnTo:'checkout'}})}><Text style={s.changeInline}>Edit receiver details</Text></TouchableOpacity>}</View>
   <Text style={s.label}>Pay with</Text><View style={s.card}>{paymentOptions.map(([value,title,description],index)=><TouchableOpacity key={value} onPress={()=>setPayment(value)} style={[s.paymentRow,index>0&&s.paymentBorder]}><View style={s.paymentCopy}><Text style={s.cardTitle}>{title}</Text><Text style={s.body}>{description}</Text></View><View style={[s.radio,payment===value&&s.radioSelected]}>{payment===value&&<View style={s.radioDot}/>}</View></TouchableOpacity>)}</View>
-  <Text style={s.paymentHint}>Your payment choice is only a prototype selection. Never enter card numbers, expiry dates, CVV, or banking credentials here. A future online payment flow will use a certified provider&apos;s secure checkout.</Text>
+  <Text style={s.paymentHint}>Wallet payments are simulated using the local demo balance. Your payment choice is only a prototype selection. Never enter card numbers, expiry dates, CVV, or banking credentials here. A future online payment flow will use a certified provider&apos;s secure checkout.</Text>
   <Text style={s.label}>Order summary</Text><View style={s.card}>{items.map(item=><View key={item.id} style={s.summaryItem}><Text style={s.body}>{item.quantity} × {item.itemName}</Text><Text style={s.summaryPrice}>{money(item.quantity*item.unitPrice)}</Text></View>)}<View style={s.divider}/><View style={s.summaryItem}><Text style={s.body}>Item subtotal</Text><Text style={s.summaryPrice}>{money(subtotal)}</Text></View><View style={s.summaryItem}><Text style={s.body}>Delivery fee</Text><Text style={s.body}>Confirmed by restaurant</Text></View><View style={s.summaryItem}><Text style={s.totalLabel}>Total before delivery fee</Text><Text style={s.total}>{money(subtotal)}</Text></View></View>
   <TouchableOpacity style={s.button} onPress={place}><Text style={s.buttonText}>Place demo order · {money(subtotal)}</Text></TouchableOpacity>
-  <Text style={s.footer}>DEMO ONLY · This will save a local sample order on this device. No payment, restaurant notification, or delivery booking takes place.</Text>
+  <Text style={s.footer}>DEMO ONLY · This saves a local sample order. Wallet selection simulates a local balance change only; no real payment, restaurant notification, or delivery booking takes place.</Text>
  </ScrollView></View>;
 }
 const s=StyleSheet.create({

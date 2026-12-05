@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -17,9 +18,11 @@ const seedMenu:MenuItem[]=[
 {id:'m3',name:'Parotta (2 pcs)',category:'Breads',price:40,available:false,description:'Layered flaky parotta'},
 {id:'m4',name:'Lime juice',category:'Drinks',price:30,available:true,description:'Fresh lime juice'}
 ];
-const areasSeed=[{name:'Marthandam',fee:'₹25',enabled:true},{name:'Kulasekharam',fee:'₹35',enabled:true},{name:'Kuzhithurai',fee:'₹40',enabled:false},{name:'Karungal',fee:'₹50',enabled:false}];
+const areasSeed=[{name:'Marthandam',fee:'₹25',enabled:true},{name:'Kulasekharam',fee:'₹35',enabled:true},{name:'Kuzhithurai',fee:'₹40',enabled:false},{name:'Karungal',fee:'₹50',enabled:false},{name:'Thiruvattar',fee:'₹45',enabled:false},{name:'Aattur',fee:'₹45',enabled:false},{name:'Colachel',fee:'₹55',enabled:false}];
 const tabs=['Overview','Orders','Menu','Store settings','Delivery areas','Promotions'];
 const money=(v:number)=>'₹'+v.toFixed(0);
+const DASHBOARD_STORAGE_KEY='@localbite/restaurant-dashboard-preview-v1';
+type DashboardSnapshot={tab:string;orders:DemoOrder[];menu:MenuItem[];areas:typeof areasSeed;online:boolean;accepting:boolean;prepTime:string;minOrder:string;pickup:boolean;delivery:boolean;restaurantPhone:string;filter:string;promoEnabled:boolean;promoText:string};
 export default function RestaurantDashboardScreen(){
  const router=useRouter();
  const [tab,setTab]=useState('Overview');
@@ -41,6 +44,9 @@ export default function RestaurantDashboardScreen(){
  const [filter,setFilter]=useState('All');
  const [promoEnabled,setPromoEnabled]=useState(false);
  const [promoText,setPromoText]=useState('10% off on orders above ₹299');
+ const [dashboardReady,setDashboardReady]=useState(false);
+ useEffect(()=>{let mounted=true;(async()=>{try{const raw=await AsyncStorage.getItem(DASHBOARD_STORAGE_KEY);if(raw&&mounted){const saved=JSON.parse(raw) as Partial<DashboardSnapshot>;if(typeof saved.tab==='string'&&tabs.includes(saved.tab))setTab(saved.tab);if(Array.isArray(saved.orders))setOrders(saved.orders);if(Array.isArray(saved.menu))setMenu(saved.menu);if(Array.isArray(saved.areas))setAreas(saved.areas);if(typeof saved.online==='boolean')setOnline(saved.online);if(typeof saved.accepting==='boolean')setAccepting(saved.accepting);if(typeof saved.prepTime==='string')setPrepTime(saved.prepTime);if(typeof saved.minOrder==='string')setMinOrder(saved.minOrder);if(typeof saved.pickup==='boolean')setPickup(saved.pickup);if(typeof saved.delivery==='boolean')setDelivery(saved.delivery);if(typeof saved.restaurantPhone==='string')setRestaurantPhone(saved.restaurantPhone);if(typeof saved.filter==='string')setFilter(saved.filter);if(typeof saved.promoEnabled==='boolean')setPromoEnabled(saved.promoEnabled);if(typeof saved.promoText==='string')setPromoText(saved.promoText);}}catch{/* Keep sample defaults if preview cache is unavailable. */}finally{if(mounted)setDashboardReady(true);}})();return()=>{mounted=false;};},[]);
+ useEffect(()=>{if(!dashboardReady)return;const snapshot:DashboardSnapshot={tab,orders,menu,areas,online,accepting,prepTime,minOrder,pickup,delivery,restaurantPhone,filter,promoEnabled,promoText};AsyncStorage.setItem(DASHBOARD_STORAGE_KEY,JSON.stringify(snapshot)).catch(()=>{});},[dashboardReady,tab,orders,menu,areas,online,accepting,prepTime,minOrder,pickup,delivery,restaurantPhone,filter,promoEnabled,promoText]);
  const counts=useMemo(()=>({new:orders.filter(o=>o.status==='New').length,active:orders.filter(o=>['Accepted','Preparing','Ready','Out for delivery'].includes(o.status)).length,completed:orders.filter(o=>o.status==='Completed').length,revenue:orders.filter(o=>o.status==='Completed').reduce((n,o)=>n+o.total,0)}),[orders]);
  const move=(id:string,status:OrderStatus)=>setOrders(old=>old.map(o=>o.id===id?{...o,status}:o));
  const next=(o:DemoOrder)=>{if(o.status==='New')move(o.id,'Accepted');else if(o.status==='Accepted')move(o.id,'Preparing');else if(o.status==='Preparing')move(o.id,'Ready');else if(o.status==='Ready'&&o.method==='Delivery')move(o.id,'Out for delivery');else if(o.status==='Ready')move(o.id,'Completed');else if(o.status==='Out for delivery')move(o.id,'Completed');};

@@ -3,9 +3,11 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCart } from '../src/context/CartContext';
+import { isWithinKanyakumariDistrict } from '../src/lib/serviceArea';
 export default function AddressBookScreen() {
  const router=useRouter(); const params=useLocalSearchParams<{returnTo?:string}>(); const returnTo=typeof params.returnTo==='string'?params.returnTo:''; const destination=returnTo==='profile'?'/profile':returnTo==='checkout'?'/checkout':returnTo==='restaurants'?'/restaurants':'/(tabs)'; const goBack=()=>returnTo?router.dismissTo(destination):router.canGoBack()?router.back():router.replace('/(tabs)'); const finishSelection=()=>returnTo?router.dismissTo(destination):router.canGoBack()?router.back():router.replace('/(tabs)');
  const {savedAddresses,activeAddressId,selectAddress,removeAddress}=useCart();
+ const chooseAddress=(a:(typeof savedAddresses)[number])=>{if(!isWithinKanyakumariDistrict(a.latitude,a.longitude)){router.push({pathname:'/address-map',params:{id:a.id,returnTo:returnTo||'home'}});return;}selectAddress(a.id);finishSelection();};
  return <View style={s.page}><StatusBar style="dark"/><ScrollView contentContainerStyle={s.content}>
   <TouchableOpacity onPress={goBack}><Text style={s.back}>‹  Back</Text></TouchableOpacity>
   <Text style={s.eyebrow}>DELIVERY LOCATION</Text><Text style={s.title}>Your addresses</Text><Text style={s.sub}>Choose a saved delivery address or add a new one.</Text>
@@ -13,11 +15,11 @@ export default function AddressBookScreen() {
   <TouchableOpacity style={s.manual} onPress={()=>router.push({pathname:'/address-details',params:{returnTo:returnTo||'home'}})}><Text style={s.manualText}>＋  Enter address manually</Text></TouchableOpacity>
   <Text style={s.section}>SAVED ADDRESSES · {savedAddresses.length}</Text>
   {savedAddresses.length===0?<View style={s.empty}><Text style={s.emptyTitle}>No saved addresses yet</Text><Text style={s.emptySub}>Add your home, work, or another delivery location. Your selected address will appear on the home screen.</Text></View>:savedAddresses.map(a=><View key={a.id} style={[s.card,activeAddressId===a.id&&s.activeCard]}>
-   <TouchableOpacity style={s.cardMain} onPress={()=>{selectAddress(a.id);finishSelection();}}>
+   <TouchableOpacity style={s.cardMain} onPress={()=>chooseAddress(a)}>
     <View style={s.labelRow}><Text style={s.label}>{a.label.toUpperCase()}</Text>{activeAddressId===a.id&&<Text style={s.selected}>SELECTED</Text>}</View>
     <Text style={s.addressTitle}>{a.nickname||a.label}</Text><Text style={s.address}>{[a.apartment,a.building,a.formattedAddress,a.postalCode].filter(Boolean).join(', ')}</Text><Text style={s.receiver}>{[a.receiverFirstName,a.receiverLastName].filter(Boolean).join(' ')}{a.phone?' · '+a.phone:''}</Text>
    </TouchableOpacity>
-   <View style={s.actions}><TouchableOpacity onPress={()=>router.push({pathname:'/address-details',params:{id:a.id,returnTo:returnTo||'home'}})}><Text style={s.action}>Edit</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeAddress(a.id)}><Text style={s.delete}>Delete</Text></TouchableOpacity><TouchableOpacity onPress={()=>{selectAddress(a.id);finishSelection();}}><Text style={s.action}>Deliver here</Text></TouchableOpacity></View>
+   <View style={s.actions}><TouchableOpacity onPress={()=>router.push({pathname:'/address-details',params:{id:a.id,returnTo:returnTo||'home'}})}><Text style={s.action}>Edit</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeAddress(a.id)}><Text style={s.delete}>Delete</Text></TouchableOpacity><TouchableOpacity onPress={()=>chooseAddress(a)}><Text style={s.action}>Deliver here</Text></TouchableOpacity></View>
   </View>)}
   <Text style={s.note}>Delivery availability and charges depend on the service area configured by each restaurant.</Text>
  </ScrollView></View>;

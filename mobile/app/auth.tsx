@@ -12,6 +12,7 @@ export default function AuthScreen() {
   const router = useRouter();
   const { session, configured, signOut } = useAuth();
   const [mode, setMode] = useState<Mode>('login');
+  const [sellerMode, setSellerMode] = useState(false);
   const [method, setMethod] = useState<Method>('email');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -86,6 +87,7 @@ export default function AuthScreen() {
       if (!validPhone) { setMessage('Enter a valid 10-digit Indian mobile number.'); return; }
       if (password !== confirmPassword) { setMessage('The passwords do not match.'); return; }
     }
+    if (sellerMode) { setMessage('Seller portal preview only · no credentials are verified yet.'); router.push('/restaurant-dashboard'); return; }
     if (!supabase || !configured) { setMessage('Account services are not connected yet. This form is a preview; no account or password is being saved.'); return; }
     setBusy(true);
     try {
@@ -118,10 +120,10 @@ export default function AuthScreen() {
           <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}><Text style={s.back}>‹  Back</Text></TouchableOpacity>
           <View style={s.brand}><Text style={s.brandIcon}>🍲</Text><Text style={s.brandName}>Your local favourites</Text></View>
           <Text style={s.eyebrow}>WELCOME TO YOUR TOWN</Text>
-          <Text style={s.title}>{session ? 'You are signed in' : mode === 'login' ? 'Welcome back' : 'Create your account'}</Text>
-          <Text style={s.subtitle}>{session ? 'Your account is connected.' : 'Sign in or create an account to keep your details and orders together.'}</Text>
+          <Text style={s.title}>{session ? 'You are signed in' : sellerMode ? 'Seller portal sign in' : mode === 'login' ? 'Welcome back' : 'Create your account'}</Text>
+          <Text style={s.subtitle}>{session ? 'Your account is connected.' : sellerMode ? 'Sign in to manage your restaurant, menu, delivery areas and orders.' : 'Sign in or create an account to keep your details and orders together.'}</Text>
 
-          {!configured && <View style={s.notice}><Text style={s.noticeText}>PREVIEW MODE · Real email accounts and SMS OTP will work after the Supabase backend and providers are configured. This preview does not save passwords or send codes.</Text></View>}
+          {(!configured || sellerMode) && <View style={s.notice}><Text style={s.noticeText}>{sellerMode ? 'SELLER PREVIEW · Seller credentials and role permissions will be verified by the backend before launch. This demo opens the partner dashboard only.' : 'PREVIEW MODE · Real email accounts and SMS OTP will work after the Supabase backend and providers are configured. This preview does not save passwords or send codes.'}</Text></View>}
           {session ? (
             <>
               <TouchableOpacity style={s.primary} onPress={() => router.replace('/(tabs)')}><Text style={s.primaryText}>Continue shopping</Text></TouchableOpacity>
@@ -130,41 +132,41 @@ export default function AuthScreen() {
             </>
           ) : (
             <>
-              <View style={s.switcher}>
+              {!sellerMode && <View style={s.switcher}>
                 <TouchableOpacity style={[s.switchTab, mode === 'login' && s.switchActive]} onPress={() => { setMode('login'); resetFeedback(); }}><Text style={[s.switchText, mode === 'login' && s.switchTextActive]}>Log in</Text></TouchableOpacity>
                 <TouchableOpacity style={[s.switchTab, mode === 'signup' && s.switchActive]} onPress={() => { setMode('signup'); resetFeedback(); }}><Text style={[s.switchText, mode === 'signup' && s.switchTextActive]}>Create account</Text></TouchableOpacity>
-              </View>
-              <View style={s.methodRow}>
+              </View>}
+              {!sellerMode && <View style={s.methodRow}>
                 <TouchableOpacity style={[s.methodButton, method === 'email' && s.methodActive]} onPress={() => { setMethod('email'); resetFeedback(); }}><Text style={[s.methodText, method === 'email' && s.methodTextActive]}>Email & password</Text></TouchableOpacity>
                 <TouchableOpacity style={[s.methodButton, method === 'phone' && s.methodActive]} onPress={() => { setMethod('phone'); resetFeedback(); }}><Text style={[s.methodText, method === 'phone' && s.methodTextActive]}>Mobile OTP</Text></TouchableOpacity>
-              </View>
-              {mode === 'signup' && <>
+              </View>}
+              {!sellerMode && mode === 'signup' && <>
                 {required('Full name')}
                 <TextInput style={s.input} placeholder="Your full name" placeholderTextColor="#9AA39A" value={name} onChangeText={setName} autoCapitalize="words" />
               </>}
               {method === 'email' ? (
                 <>
-                  {mode === 'signup' && <>
+                  {!sellerMode && mode === 'signup' && <>
                     {required('Indian mobile number')}
-                    <View style={s.phoneRow}><View style={s.countryCode}><Text style={s.countryText}>🇮🇳  +91</Text></View><TextInput style={[s.input,s.phoneInput]} placeholder="10-digit mobile number" placeholderTextColor="#9AA39A" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={10} /></View>
+                    <View style={s.phoneRow}><View style={s.countryCode}><Text style={s.countryText}>+91</Text></View><TextInput style={[s.input,s.phoneInput]} placeholder="10-digit mobile number" placeholderTextColor="#9AA39A" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={10} /></View>
                   </>}
                   {required('Email address')}
                   <TextInput style={s.input} placeholder="you@example.com" placeholderTextColor="#9AA39A" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
                   {required('Password')}
                   <TextInput style={s.input} placeholder="At least 8 characters" placeholderTextColor="#9AA39A" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
-                  {mode === 'signup' && <>
+                  {!sellerMode && mode === 'signup' && <>
                     {required('Confirm password')}
                     <TextInput style={s.input} placeholder="Enter your password again" placeholderTextColor="#9AA39A" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry autoCapitalize="none" />
                   </>}
-                  {mode === 'login' && <TouchableOpacity onPress={resetPassword} disabled={busy}><Text style={s.forgot}>Forgot password?</Text></TouchableOpacity>}
+                  {!sellerMode && mode === 'login' && <TouchableOpacity onPress={resetPassword} disabled={busy}><Text style={s.forgot}>Forgot password?</Text></TouchableOpacity>}
                   <TouchableOpacity style={[s.primary, busy && s.disabled]} onPress={submitEmail} disabled={busy}>
-                    {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.primaryText}>{mode === 'login' ? 'Sign in' : 'Create account'}</Text>}
+                    {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.primaryText}>{sellerMode ? 'Sign in to seller portal' : mode === 'login' ? 'Sign in' : 'Create account'}</Text>}
                   </TouchableOpacity>
                 </>
               ) : (
                 <>
                   {required('Indian mobile number')}
-                  <View style={s.phoneRow}><View style={s.countryCode}><Text style={s.countryText}>🇮🇳  +91</Text></View><TextInput style={[s.input,s.phoneInput]} placeholder="10-digit mobile number" placeholderTextColor="#9AA39A" value={phone} onChangeText={value => setPhone(value.replace(/\D/g, '').slice(0,10))} keyboardType="phone-pad" maxLength={10} editable={!otpPending} /></View>
+                  <View style={s.phoneRow}><View style={s.countryCode}><Text style={s.countryText}>+91</Text></View><TextInput style={[s.input,s.phoneInput]} placeholder="10-digit mobile number" placeholderTextColor="#9AA39A" value={phone} onChangeText={value => setPhone(value.replace(/\D/g, '').slice(0,10))} keyboardType="phone-pad" maxLength={10} editable={!otpPending} /></View>
                   {otpPending && <>
                     {required('One-time password (OTP)')}
                     <TextInput style={s.input} placeholder="Enter 6-digit code" placeholderTextColor="#9AA39A" value={otp} onChangeText={value => setOtp(value.replace(/\D/g, '').slice(0,6))} keyboardType="number-pad" maxLength={6} />
@@ -176,6 +178,7 @@ export default function AuthScreen() {
                 </>
               )}
               {!!message && <Text style={s.message}>{message}</Text>}
+              {!sellerMode ? <><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>OR</Text><View style={s.orLine}/></View><TouchableOpacity style={s.sellerButton} onPress={()=>{setSellerMode(true);setMode('login');setMethod('email');resetFeedback();}}><Text style={s.sellerButtonText}>Sign in as a seller  →</Text></TouchableOpacity></> : <TouchableOpacity onPress={()=>{setSellerMode(false);resetFeedback();}}><Text style={s.forgot}>← Back to customer sign in</Text></TouchableOpacity>}
               <Text style={s.requiredNote}>* Required fields. You must complete them before continuing.</Text>
               <Text style={s.legal}>Your password is handled by the authentication provider and is not visible to the app team. Mobile OTP requires an SMS provider and will be enabled before launch.</Text>
             </>
@@ -188,6 +191,11 @@ export default function AuthScreen() {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F8F8F4' },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 },
+  orLine: { height: 1, backgroundColor: '#E4E9E2', flex: 1 },
+  orText: { fontSize: 9, color: '#9AA39A', fontWeight: '900' },
+  sellerButton: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#DCE5DB', backgroundColor: '#EEF4EE', alignItems: 'center', marginTop: 12 },
+  sellerButtonText: { fontSize: 12, color: '#1E5738', fontWeight: '900' },
   flex: { flex: 1 },
   content: { padding: 22, paddingBottom: 40, maxWidth: 520, width: '100%', alignSelf: 'center' },
   back: { color: '#39764B', fontSize: 14, fontWeight: '800', marginBottom: 25 },

@@ -4,8 +4,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { CartProvider } from '../src/context/CartContext';
+import { WalletProvider } from '../src/context/WalletContext';
 import { AuthProvider } from '../src/context/AuthContext';
 import { useColorScheme } from '@/components/useColorScheme';
+import { View } from 'react-native';
+import ActiveOrderTracker from '../src/components/ActiveOrderTracker';
 export { ErrorBoundary } from 'expo-router';
 export const unstable_settings = { anchor: '(tabs)' };
 SplashScreen.preventAutoHideAsync();
@@ -14,11 +17,11 @@ export default function RootLayout() {
  useEffect(()=>{if(error)throw error;},[error]);
  useEffect(()=>{if(loaded)SplashScreen.hideAsync();},[loaded]);
  if(!loaded)return null;
- return <AuthProvider><CartProvider><RootLayoutNav/></CartProvider></AuthProvider>;
+ return <AuthProvider><CartProvider><WalletProvider><RootLayoutNav/></WalletProvider></CartProvider></AuthProvider>;
 }
 function RootLayoutNav(){
  const colorScheme=useColorScheme();
- return <ThemeProvider value={colorScheme==='dark'?DarkTheme:DefaultTheme}><Stack screenOptions={{ animation: 'slide_from_right', animationDuration: 240, gestureEnabled: true }}>
+ return <ThemeProvider value={colorScheme==='dark'?DarkTheme:DefaultTheme}><View style={{flex:1}}><Stack screenOptions={{ animation: 'slide_from_right', animationDuration: 240, gestureEnabled: true }}>
   <Stack.Screen name="(tabs)" options={{headerShown:false}}/>
   <Stack.Screen name="search" options={{headerShown:false}}/>
   <Stack.Screen name="restaurants/index" options={{headerShown:false}}/>
@@ -36,5 +39,5 @@ function RootLayoutNav(){
   <Stack.Screen name="checkout" options={{headerShown:false}}/>
   <Stack.Screen name="order-confirmation" options={{headerShown:false}}/>
   <Stack.Screen name="modal" options={{presentation:'modal'}}/>
- </Stack></ThemeProvider>;
+ </Stack><ActiveOrderTracker/></View></ThemeProvider>;
 }

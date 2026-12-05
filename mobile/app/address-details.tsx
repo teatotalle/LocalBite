@@ -1,6 +1,7 @@
 import React,{useMemo,useRef,useState} from 'react';
 import {KeyboardAvoidingView,Modal,Platform,ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {StatusBar} from 'expo-status-bar';
+import {isWithinKanyakumariDistrict,OUTSIDE_SERVICE_AREA_MESSAGE} from '../src/lib/serviceArea';
 import {useLocalSearchParams,useRouter} from 'expo-router';
 import {useCart} from '../src/context/CartContext';
 export default function AddressDetailsScreen(){
@@ -16,15 +17,18 @@ export default function AddressDetailsScreen(){
  const [last,setLast]=useState(existing?.receiverLastName||'');
  const [phone,setPhone]=useState(existing?.phone||'');
  const [manualAddress,setManualAddress]=useState(typeof params.address==='string'?params.address:(existing?.formattedAddress||''));
+ const [addressEdited,setAddressEdited]=useState(false);
  const formattedAddress=manualAddress;
  const lat=typeof params.lat==='string'?Number(params.lat):(existing?.latitude??null);
  const lon=typeof params.lon==='string'?Number(params.lon):(existing?.longitude??null);
  const [error,setError]=useState('');const [savedNotice,setSavedNotice]=useState(false);const [saving,setSaving]=useState(false);const saveLock=useRef(false);
  const save=()=>{if(saveLock.current||savedNotice)return;if(formattedAddress.trim().length<5){setError('Choose a location on the map or enter a full address first.');return;}if(!first.trim()||!phone.trim()){setError('Please enter the receiver name and phone number.');return;}if(!postalCode.trim()){setError('Please enter the PIN code for this address.');return;}
+ if(addressEdited){setError('Please choose the address on the map again so we can verify its location.');return;}
+ if(!isWithinKanyakumariDistrict(lat,lon)){setError(Number.isFinite(lat)&&Number.isFinite(lon)?OUTSIDE_SERVICE_AREA_MESSAGE:'Please choose this address on the map so we can verify it is inside Kanyakumari district.');return;}
  saveLock.current=true;setSaving(true);saveAddress({id:existing?.id,label,nickname:nickname.trim(),formattedAddress,building:building.trim(),apartment:apartment.trim(),postalCode:postalCode.trim(),directions:directions.trim(),receiverFirstName:first.trim(),receiverLastName:last.trim(),phone:phone.trim(),latitude:Number.isFinite(lat)?lat:null,longitude:Number.isFinite(lon)?lon:null});setSaving(false);setSavedNotice(true);};
  return <View style={s.page}><StatusBar style="dark"/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
   <View style={s.header}><TouchableOpacity onPress={()=>router.canGoBack()?router.back():router.replace('/locality')}><Text style={s.back}>‹</Text></TouchableOpacity><Text style={s.title}>Address details</Text></View>
-  <View style={s.location}><Text style={s.locationLabel}>DELIVERY LOCATION / FULL ADDRESS</Text><TextInput value={manualAddress} onChangeText={setManualAddress} placeholder="House, street, area, town and landmark" placeholderTextColor="#858B94" style={s.addressInput} multiline/><TouchableOpacity onPress={()=>router.push({pathname:'/address-map',params:{...(params.returnTo?{returnTo:params.returnTo}:{}),...(existing?.id?{id:existing.id}:{})}})}><Text style={s.change}>Choose on map instead</Text></TouchableOpacity></View>
+  <View style={s.location}><Text style={s.locationLabel}>DELIVERY LOCATION / FULL ADDRESS</Text><TextInput value={manualAddress} onChangeText={value=>{setManualAddress(value);setAddressEdited(true);}} placeholder="House, street, area, town and landmark" placeholderTextColor="#858B94" style={s.addressInput} multiline/><TouchableOpacity onPress={()=>router.push({pathname:'/address-map',params:{...(params.returnTo?{returnTo:params.returnTo}:{}),...(existing?.id?{id:existing.id}:{})}})}><Text style={s.change}>Choose on map instead</Text></TouchableOpacity></View>
   <Text style={s.section}>SAVE ADDRESS AS</Text><View style={s.labels}>{(['Home','Work','Other'] as const).map(v=><TouchableOpacity key={v} onPress={()=>setLabel(v)} style={[s.labelButton,label===v&&s.labelActive]}><Text style={[s.labelText,label===v&&s.labelTextActive]}>{v}</Text></TouchableOpacity>)}</View>
   <Text style={s.section}>ADDRESS DETAILS</Text>
   <TextInput value={apartment} onChangeText={setApartment} placeholder="House name / street name" placeholderTextColor="#858B94" style={s.input}/>
