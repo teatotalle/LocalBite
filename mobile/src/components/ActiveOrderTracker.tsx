@@ -7,7 +7,7 @@ import { useWallet } from '../context/WalletContext';
 const steps = ['Preparing', 'On the way', 'Delivered'] as const;
 const HANDLE = 54;
 const HOST_WIDTH = 190;
-const EDGE = 6;
+const EDGE = 2;
 const TOP_GUARD = 76;
 const BOTTOM_GUARD = 92;
 
@@ -116,8 +116,10 @@ export default function ActiveOrderTracker() {
       <View accessibilityRole="button" accessibilityLabel={'Drag to move. Tap to open order details. ' + order.status + '. ' + order.restaurantName}
         onMouseEnter={() => { setHovered(true); wake(); }} onMouseLeave={() => { setHovered(false); wake(); }}
         style={[s.sideButton, rightDock ? s.sideButtonRight : s.sideButtonLeft]}>
-        {(hovered && Platform.OS === 'web') && <View style={s.sideCopy}><Text numberOfLines={1} style={s.sideTitle}>{order.status === 'Preparing' ? 'Preparing' : 'On the way'}</Text><Text numberOfLines={1} style={s.sideSub}>{order.restaurantName}{order.status === 'Preparing' && remaining > 0 ? ' · ' + countdown : ''}</Text></View>}
-        <View style={s.sideIcon}><Text style={s.sideIconText}>⌁</Text></View>
+        {rightDock && (hovered && Platform.OS === 'web') && <View style={s.sideCopy}><Text numberOfLines={1} style={s.sideTitle}>{order.status === 'Preparing' ? 'Preparing' : 'On the way'}</Text><Text numberOfLines={1} style={s.sideSub}>{order.restaurantName}{order.status === 'Preparing' && remaining > 0 ? ' · ' + countdown : ''}</Text></View>}
+        {!rightDock && <View style={s.sideIcon}><Text style={s.sideIconText}>⌁</Text></View>}
+        {rightDock && <View style={s.sideIcon}><Text style={s.sideIconText}>⌁</Text></View>}
+        {!rightDock && (hovered && Platform.OS === 'web') && <View style={s.sideCopy}><Text numberOfLines={1} style={s.sideTitle}>{order.status === 'Preparing' ? 'Preparing' : 'On the way'}</Text><Text numberOfLines={1} style={s.sideSub}>{order.restaurantName}{order.status === 'Preparing' && remaining > 0 ? ' · ' + countdown : ''}</Text></View>}
       </View>
     </Animated.View>
   );
