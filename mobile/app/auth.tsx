@@ -106,7 +106,7 @@ export default function AuthScreen() {
         if (sellerMode) {
           const { data: memberships, error: membershipError } = await supabase
             .from('restaurant_members')
-            .select('restaurant_id, membership_role, restaurants(name)')
+            .select('restaurant_id, membership_role')
             .eq('user_id', signInData.user.id)
             .eq('is_active', true);
           if (membershipError) throw membershipError;
@@ -124,7 +124,8 @@ export default function AuthScreen() {
         }
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'We could not complete that request. Please try again.');
+      const detail = error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error ?? 'Unknown error');
+      setMessage(detail || 'We could not complete that request. Please try again.');
     } finally { setBusy(false); }
   };
 
@@ -142,7 +143,7 @@ export default function AuthScreen() {
           <Text style={s.subtitle}>{session ? 'Your account is connected.' : sellerMode ? 'Sign in to manage your restaurant, menu, delivery areas and orders.' : 'Sign in or create an account to keep your details and orders together.'}</Text>
 
           {(!configured || sellerMode) && <View style={s.notice}><Text style={s.noticeText}>{sellerMode ? 'SELLER PORTAL | Access is granted only to accounts with an active restaurant membership.' : 'PREVIEW MODE | Email accounts and SMS OTP require configured authentication providers.'}</Text></View>}
-          {session ? (
+          {session && !sellerMode ? (
             <>
               <TouchableOpacity style={s.primary} onPress={() => router.replace('/(tabs)')}><Text style={s.primaryText}>Continue shopping</Text></TouchableOpacity>
               <TouchableOpacity style={s.secondary} onPress={async () => { try { await signOut(); setMessage('You have been signed out.'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Sign out failed.'); } }}><Text style={s.secondaryText}>Sign out</Text></TouchableOpacity>
