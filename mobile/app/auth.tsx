@@ -37,7 +37,7 @@ export default function AuthScreen() {
     }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: 'https://venadfood.netlify.app/auth/callback?next=/auth' });
       if (error) throw error;
       setMessage('If an account exists for that email, a recovery link will be sent.');
     } catch (error) {
@@ -95,7 +95,7 @@ export default function AuthScreen() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { data: { display_name: name.trim(), phone: normalizedPhone } },
+          options: { data: { display_name: name.trim(), phone: normalizedPhone }, emailRedirectTo: 'https://venadfood.netlify.app/auth/callback' },
         });
         if (error) throw error;
         setMessage(data.session ? 'Your account has been created. You are signed in.' : 'Account created. Check your email for the verification link before signing in.');
