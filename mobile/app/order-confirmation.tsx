@@ -1,16 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, BackHandler, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useCart } from '../src/context/CartContext';
-import { useWallet } from '../src/context/WalletContext';
-import {useLocalSearchParams,useRouter} from 'expo-router';
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+
 export default function OrderConfirmationScreen(){
- const router=useRouter();const {name,method,total,orderId,payment}=useLocalSearchParams<{name:string;method:string;total:string;orderId:string;payment:string}>();
- const {demoOrders,cancelDemoOrder}=useCart(); const {refundDemoFunds}=useWallet(); const [now,setNow]=useState(0);
- useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
- const order=demoOrders.find(entry=>entry.id===orderId); const remaining=order?Math.max(0,240000-(now===0?0:now-new Date(order.createdAt).getTime())):0; const countdown=`${Math.floor(remaining/60000)}:${String(Math.floor((remaining%60000)/1000)).padStart(2,'0')}`;
- const askCancel=()=>{if(!cancelDemoOrder(orderId||'')){if(Platform.OS==='web'&&typeof window!=='undefined')window.alert('The 4-minute cancellation window has ended.');else Alert.alert('Cancellation window ended','This order can no longer be cancelled.');return;}if(order?.paymentMethod==='Wallet')refundDemoFunds(order.total,order.id);};
- useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',()=>{router.dismissAll();router.replace('/(tabs)');return true;});return()=>sub.remove();},[router]);
- const returnHome=()=>{router.dismissAll();router.replace('/(tabs)');};
- return <View style={s.page}><View style={s.card}><Text style={s.icon}>✓</Text><Text style={s.title}>Demo order complete!</Text><Text style={s.body}>Thanks, {name||'there'}. Your prototype {method?.toLowerCase()||'delivery'} flow reached the confirmation screen.</Text><Text style={s.total}>Sample subtotal: ₹{Number(total||0).toFixed(0)}</Text><Text style={s.orderId}>Payment method: {payment==='Wallet'?'LocalBite Wallet (demo)':payment||'Not specified'}</Text><Text style={s.orderId}>Demo reference: {orderId||'Not available'}</Text>{order?.status==='Preparing'&&remaining>0?<View style={s.cancelBox}><Text style={s.cancelTitle}>Changed your mind?</Text><Text style={s.cancelBody}>You can cancel this order for {countdown} more.</Text><TouchableOpacity style={s.cancelButton} onPress={askCancel}><Text style={s.cancelButtonText}>Cancel order</Text></TouchableOpacity></View>:order?.status==='Cancelled'?<Text style={s.cancelled}>This order has been cancelled.</Text>:null}<View style={s.notice}><Text style={s.noticeText}>This is a local prototype demonstration. No restaurant received this order and no delivery was arranged. {payment==='Wallet'?'Your sample wallet balance was reduced locally; no real money was collected.':'No real payment was collected.'}</Text></View><TouchableOpacity style={s.button} onPress={returnHome}><Text style={s.buttonText}>Back to home</Text></TouchableOpacity></View></View>;
+ const router=useRouter();
+ const {name,method,total,orderId}=useLocalSearchParams<{name:string;method:string;total:string;orderId:string}>();
+ const returnHome=()=>router.replace('/(tabs)');
+ return <View style={s.page}><View style={s.card}>
+  <Text style={s.icon}>✓</Text>
+  <Text style={s.title}>Order placed!</Text>
+  <Text style={s.body}>Thanks, {name||'there'}. Your {method?.toLowerCase()||'delivery'} order has been saved and sent to the restaurant partner.</Text>
+  <Text style={s.total}>Order total: ₹{Number(total||0).toFixed(0)}</Text>
+  <Text style={s.orderId}>Payment: Cash on delivery</Text>
+  <Text style={s.orderId}>Order reference: {orderId||'Not available'}</Text>
+  <View style={s.notice}><Text style={s.noticeText}>Your order is now recorded in LocalBite and will appear in the restaurant partner portal. Pay the restaurant when your order arrives or when you collect it. No online payment was collected.</Text></View>
+  <TouchableOpacity style={s.button} onPress={returnHome}><Text style={s.buttonText}>Back to home</Text></TouchableOpacity>
+ </View></View>;
 }
-const s=StyleSheet.create({page:{flex:1,backgroundColor:'#F7F8F5',justifyContent:'center',padding:22},card:{backgroundColor:'#FFF',borderRadius:20,padding:24,alignItems:'center',maxWidth:560,width:'100%',alignSelf:'center',borderWidth:1,borderColor:'#E9EDE7'},icon:{width:62,height:62,borderRadius:31,backgroundColor:'#E6F1E7',color:'#28623F',fontSize:36,textAlign:'center',textAlignVertical:'center',overflow:'hidden',fontWeight:'900'},title:{color:'#17251D',fontSize:24,fontWeight:'900',marginTop:18,textAlign:'center'},body:{color:'#69746B',fontSize:13,lineHeight:20,textAlign:'center',marginTop:9},total:{color:'#253229',fontSize:15,fontWeight:'900',marginTop:18},orderId:{color:'#899187',fontSize:10,fontWeight:'800',marginTop:7},cancelBox:{alignSelf:'stretch',backgroundColor:'#F1F6F0',padding:13,borderRadius:12,marginTop:15},cancelTitle:{fontSize:12,color:'#245B39',fontWeight:'900'},cancelBody:{fontSize:10,color:'#647268',marginTop:4},cancelButton:{alignSelf:'flex-start',borderWidth:1,borderColor:'#D9A9A1',borderRadius:9,paddingHorizontal:13,paddingVertical:9,marginTop:10},cancelButtonText:{fontSize:10,color:'#A34D43',fontWeight:'900'},cancelled:{fontSize:11,color:'#A34D43',fontWeight:'900',marginTop:14},notice:{backgroundColor:'#FFF5E6',padding:12,borderRadius:12,marginTop:18},noticeText:{color:'#805B27',fontSize:11,lineHeight:16,textAlign:'center'},button:{backgroundColor:'#1E5738',padding:15,borderRadius:12,alignSelf:'stretch',alignItems:'center',marginTop:20},buttonText:{color:'#FFF',fontWeight:'900',fontSize:13}});
+const s=StyleSheet.create({page:{flex:1,backgroundColor:'#F7F8F5',justifyContent:'center',padding:22},card:{backgroundColor:'#FFF',borderRadius:20,padding:24,alignItems:'center',maxWidth:560,width:'100%',alignSelf:'center',borderWidth:1,borderColor:'#E9EDE7'},icon:{width:62,height:62,borderRadius:31,backgroundColor:'#E6F1E7',color:'#28623F',fontSize:36,textAlign:'center',textAlignVertical:'center',overflow:'hidden',fontWeight:'900'},title:{color:'#17251D',fontSize:24,fontWeight:'900',marginTop:18,textAlign:'center'},body:{color:'#69746B',fontSize:13,lineHeight:20,textAlign:'center',marginTop:9},total:{color:'#253229',fontSize:15,fontWeight:'900',marginTop:18},orderId:{color:'#899187',fontSize:10,fontWeight:'800',marginTop:7},notice:{backgroundColor:'#EAF3EA',padding:12,borderRadius:12,marginTop:18},noticeText:{color:'#315D3B',fontSize:11,lineHeight:16,textAlign:'center'},button:{backgroundColor:'#1E5738',padding:15,borderRadius:12,alignSelf:'stretch',alignItems:'center',marginTop:20},buttonText:{color:'#FFF',fontWeight:'900',fontSize:13}});

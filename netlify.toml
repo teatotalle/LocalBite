@@ -14,3 +14,9 @@
     X-Frame-Options = "DENY"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
     X-Robots-Tag = "noindex, nofollow, noarchive"
+
+# Expo Router web routes are served by the single exported app entry point.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -87,7 +87,7 @@ export default function AuthScreen() {
       if (!validPhone) { setMessage('Enter a valid 10-digit Indian mobile number.'); return; }
       if (password !== confirmPassword) { setMessage('The passwords do not match.'); return; }
     }
-    if (sellerMode) { setMessage('Seller portal preview only · no credentials are verified yet.'); router.push('/restaurant-dashboard'); return; }
+
     if (!supabase || !configured) { setMessage('Account services are not connected yet. This form is a preview; no account or password is being saved.'); return; }
     setBusy(true);
     try {
@@ -101,9 +101,27 @@ export default function AuthScreen() {
         setMessage(data.session ? 'Your account has been created. You are signed in.' : 'Account created. Check your email for the verification link before signing in.');
         if (data.session) router.replace('/(tabs)');
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        const { data: signInData, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
-        router.replace('/(tabs)');
+        if (sellerMode) {
+          const { data: memberships, error: membershipError } = await supabase
+            .from('restaurant_members')
+            .select('restaurant_id, membership_role, restaurants(name)')
+            .eq('user_id', signInData.user.id)
+            .eq('is_active', true);
+          if (membershipError) throw membershipError;
+          if (!memberships?.length) {
+            setMessage('This account does not have an active restaurant partner invitation. Contact the LocalBite team if you believe this is a mistake.');
+            return;
+          }
+          if (memberships.length > 1) {
+            setMessage('This account belongs to more than one restaurant. Restaurant selection will be available in the next partner portal update.');
+            return;
+          }
+          router.replace({ pathname: '/restaurant-dashboard', params: { restaurantId: memberships[0].restaurant_id } });
+        } else {
+          router.replace('/(tabs)');
+        }
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'We could not complete that request. Please try again.');
@@ -117,13 +135,13 @@ export default function AuthScreen() {
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}><Text style={s.back}>‹  Back</Text></TouchableOpacity>
-          <View style={s.brand}><Text style={s.brandIcon}>🍲</Text><Text style={s.brandName}>Your local favourites</Text></View>
+          <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}><Text style={s.back}>BACK</Text></TouchableOpacity>
+          <View style={s.brand}><Text style={s.brandIcon}>LB</Text><Text style={s.brandName}>Your local favourites</Text></View>
           <Text style={s.eyebrow}>WELCOME TO YOUR TOWN</Text>
           <Text style={s.title}>{session ? 'You are signed in' : sellerMode ? 'Seller portal sign in' : mode === 'login' ? 'Welcome back' : 'Create your account'}</Text>
           <Text style={s.subtitle}>{session ? 'Your account is connected.' : sellerMode ? 'Sign in to manage your restaurant, menu, delivery areas and orders.' : 'Sign in or create an account to keep your details and orders together.'}</Text>
 
-          {(!configured || sellerMode) && <View style={s.notice}><Text style={s.noticeText}>{sellerMode ? 'SELLER PREVIEW · Seller credentials and role permissions will be verified by the backend before launch. This demo opens the partner dashboard only.' : 'PREVIEW MODE · Real email accounts and SMS OTP will work after the Supabase backend and providers are configured. This preview does not save passwords or send codes.'}</Text></View>}
+          {(!configured || sellerMode) && <View style={s.notice}><Text style={s.noticeText}>{sellerMode ? 'SELLER PORTAL | Access is granted only to accounts with an active restaurant membership.' : 'PREVIEW MODE | Email accounts and SMS OTP require configured authentication providers.'}</Text></View>}
           {session ? (
             <>
               <TouchableOpacity style={s.primary} onPress={() => router.replace('/(tabs)')}><Text style={s.primaryText}>Continue shopping</Text></TouchableOpacity>
@@ -158,7 +176,7 @@ export default function AuthScreen() {
                     {required('Confirm password')}
                     <TextInput style={s.input} placeholder="Enter your password again" placeholderTextColor="#9AA39A" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry autoCapitalize="none" />
                   </>}
-                  {!sellerMode && mode === 'login' && <TouchableOpacity onPress={resetPassword} disabled={busy}><Text style={s.forgot}>Forgot password?</Text></TouchableOpacity>}
+                  {!sellerMode && mode === 'login' && <TouchableOpacity onPress={resetPassword} disabled={busy}><Text style={s.forgot}>Back to customer sign in</Text></TouchableOpacity>}
                   <TouchableOpacity style={[s.primary, busy && s.disabled]} onPress={submitEmail} disabled={busy}>
                     {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.primaryText}>{sellerMode ? 'Sign in to seller portal' : mode === 'login' ? 'Sign in' : 'Create account'}</Text>}
                   </TouchableOpacity>
@@ -174,11 +192,11 @@ export default function AuthScreen() {
                   <TouchableOpacity style={[s.primary, busy && s.disabled]} onPress={otpPending ? verifyPhoneOtp : sendPhoneOtp} disabled={busy}>
                     {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.primaryText}>{otpPending ? 'Verify OTP' : otpPending ? 'Verify OTP' : 'Send OTP'}</Text>}
                   </TouchableOpacity>
-                  {otpPending && <TouchableOpacity onPress={sendPhoneOtp} disabled={busy}><Text style={s.forgot}>Resend OTP</Text></TouchableOpacity>}
+                  {otpPending && <TouchableOpacity onPress={sendPhoneOtp} disabled={busy}><Text style={s.forgot}>Back to customer sign in</Text></TouchableOpacity>}
                 </>
               )}
               {!!message && <Text style={s.message}>{message}</Text>}
-              {!sellerMode ? <><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>OR</Text><View style={s.orLine}/></View><TouchableOpacity style={s.sellerButton} onPress={()=>{setSellerMode(true);setMode('login');setMethod('email');resetFeedback();}}><Text style={s.sellerButtonText}>Sign in as a seller  →</Text></TouchableOpacity></> : <TouchableOpacity onPress={()=>{setSellerMode(false);resetFeedback();}}><Text style={s.forgot}>← Back to customer sign in</Text></TouchableOpacity>}
+              {!sellerMode ? <><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>OR</Text><View style={s.orLine}/></View><TouchableOpacity style={s.sellerButton} onPress={()=>{setSellerMode(true);setMode('login');setMethod('email');resetFeedback();}}><Text style={s.sellerButtonText}>Sign in as a seller</Text></TouchableOpacity></> : <TouchableOpacity onPress={()=>{setSellerMode(false);resetFeedback();}}><Text style={s.forgot}>Back to customer sign in</Text></TouchableOpacity>}
               <Text style={s.requiredNote}>* Required fields. You must complete them before continuing.</Text>
               <Text style={s.legal}>Your password is handled by the authentication provider and is not visible to the app team. Mobile OTP requires an SMS provider and will be enabled before launch.</Text>
             </>

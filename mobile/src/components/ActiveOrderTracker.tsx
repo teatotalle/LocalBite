@@ -87,7 +87,9 @@ export default function ActiveOrderTracker() {
       }
       const currentX = Math.max(EDGE, Math.min(start.current.x + gesture.dx, screen.width - HOST_WIDTH - EDGE));
       const currentY = Math.max(TOP_GUARD, Math.min(start.current.y + gesture.dy, screen.height - HANDLE - BOTTOM_GUARD));
-      const x = currentX + HANDLE / 2 < screen.width / 2 ? EDGE : screen.width - HOST_WIDTH - EDGE;
+      const dockRight = currentX + HANDLE / 2 >= screen.width / 2;
+      setRightDock(dockRight);
+      const x = dockRight ? screen.width - HOST_WIDTH - EDGE : EDGE;
       const y = currentY;
       coordinates.current = { x, y };
       Animated.spring(position, { toValue: { x, y }, useNativeDriver: false, friction: 7, tension: 75 }).start();

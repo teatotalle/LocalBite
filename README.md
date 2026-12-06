@@ -1,30 +1,56 @@
-# LocalFoodPlatform — prototype workspace
+# LocalBite
 
-**Working codename:** LocalBite (temporary; final name not chosen)
+**Working name:** LocalBite (final brand is still to be confirmed).
 
-An English-only, Android-first local-commerce prototype for the Marthandam–Colachel corridor in Kanyakumari district, including Kulasekharam and nearby communities.
+An English-language, Android-first local-commerce platform for Marthandam, Colachel and nearby Kanniyakumari district localities.
 
-## Product direction
-- Customer app for restaurant discovery, menus, cart, checkout and order history.
-- Restaurant partner dashboard for order handling, menu availability and store pause controls.
-- Platform administrator dashboard for sample restaurant approvals, locality availability and marketplace oversight.
-- Fictional demo restaurants and sample orders for prototype testing before real restaurant onboarding.
-- Restaurants manage fulfilment; delivery zones, estimated delivery times, fees and pickup availability will be configured per business.
-- Longer-distance ordering (including larger/party orders) may be supported when a restaurant opts in, with a clearly displayed fee, realistic ETA and any minimum-order/advance-notice rule.
-- No WhatsApp hand-off and no live payment processing in the first prototype. Use a clearly labelled test/COD flow only.
+## Product
+- Customer experience for restaurant discovery, menus, cart, checkout and order history.
+- Restaurant partner portal for restaurant-specific order handling.
+- Platform administration portal for marketplace operations.
+- Restaurant-managed delivery and optional pickup.
+- Initial pilot catalogue contains fictional/sample restaurant listings and sample menu data.
+- Cash on delivery only. No live card, UPI or wallet payment processing is integrated.
 
-## Development approach
-- Expo + React Native + TypeScript.
-- Laptop-first development using Expo web preview; Android device testing will follow.
-- Supabase (Postgres, Auth, Storage, Realtime) is planned for the backend.
-- Git for version control; secrets kept out of source control.
+## Technology
+- Expo, React Native, TypeScript and Expo Router.
+- Supabase Auth and PostgreSQL with row-level security.
+- Netlify deployment target for the web build.
+- GitHub repository: `teatotalle/LocalBite`.
 
-## Current prototype status
-The customer journey includes locality selection, restaurant discovery, sample menus, cart, demo checkout, confirmation and local demo order history. The restaurant partner and platform admin dashboards are now available as interactive UI previews using fictional data and local component state. They are not connected to a backend and are not protected by real role-based authentication yet.
+## Current implementation status
+- Customer accounts use Supabase email/password authentication. Phone OTP is not enabled until an SMS provider is configured.
+- Customer checkout calls a database function that validates restaurant availability, locality/service-area rules, menu availability, minimum order and database menu prices before creating an order.
+- Customers can view their account's order history.
+- Five pilot seller test identities are linked to their respective restaurant memberships in Supabase.
+- Seller sign-in checks the authenticated user's active restaurant membership before opening the restaurant dashboard.
+- Seller order lists read from Supabase and seller order status changes are validated by a database function.
+- Initial menu data is seeded for the first five pilot restaurants.
+- Menu editing and some store settings in the seller portal remain local preview functionality; they are not yet fully persisted to Supabase.
+- The customer-facing catalogue still contains sample catalogue content. Do not represent fictional businesses as real partners.
+- The admin portal is not yet a production-grade role-protected administration workflow.
 
-See `docs/TASK-1-STATUS.md`, `docs/MOBILE-STATE-AND-TESTING.md`, `docs/VIEWING-THE-PROTOTYPE.md`, `docs/BACKEND-DATABASE-DESIGN.md` and `docs/THREAT-MODEL.md`.
+## Local web preview
+From the repository root:
 
-## Confirmed product direction
-This is one shared local-commerce platform, not separate restaurant and grocery apps. The first release focuses on restaurant ordering, with future categories such as bakeries, cafes, grocery stores, vegetable shops and everyday essentials. Each business will eventually manage its own catalogue, availability, service localities, delivery rules and orders through its dashboard. Platform owners will manage the overall marketplace through an administrator dashboard.
+```powershell
+Set-Location .\mobile
+npm ci
+npx expo start --web --port 8083
+```
 
-The MVP uses business-managed delivery and optional pickup. Long-distance, bulk and advance orders are available only when a business enables and configures them. The prototype uses fictional businesses and test data; no real payment gateway or card data is involved. New business categories will be added gradually after the restaurant MVP is validated.
+Open `http://localhost:8083` on the same computer.
+
+## Netlify build
+The root `netlify.toml` configures a web export from `mobile` using Node 22. Configure these Netlify build environment variables for the production site:
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+
+Use the Supabase project's public anon/publishable client key only. Never put a service-role or secret key in the browser build.
+
+## Important launch limitations
+- Test seller accounts use non-deliverable `.test` email addresses and must be replaced with real, verified business email identities before onboarding.
+- Confirm the deployed Netlify domain is added to Supabase Auth's allowed redirect URLs and Site URL.
+- Phone OTP, online payments, push notifications and live delivery dispatch are not integrated.
+- Menu editing and selected store settings remain preview-only.
+- Complete end-to-end testing on the deployed domain before inviting real customers or merchants.

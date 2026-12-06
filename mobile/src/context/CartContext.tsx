@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useAuth} from './AuthContext';
 
 export type CartLine = { id: string; restaurantId: string; restaurantName: string; itemName: string; unitPrice: number; quantity: number; image?: string };
 export type SavedAddress = {
@@ -28,6 +29,9 @@ const detectLocality = (address: string) => KNOWN_LOCALITIES.find(name => addres
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const {session}=useAuth();
+  const storageKey=session?.user.id ? STORAGE_KEY+':'+session.user.id : STORAGE_KEY+':guest';
+  const hydratedKey=useRef<string|null>(null);
   const [items, setItems] = useState<CartLine[]>([]);
   const [selectedLocality, setSelectedLocality] = useState(DEFAULT_LOCALITY);
   const [deliveryAddress, setDeliveryAddressState] = useState('');
@@ -38,14 +42,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [stateReady, setStateReady] = useState(false);
   useEffect(() => {
     let mounted = true;
+    setStateReady(false);
+    setItems([]); setSelectedLocality(DEFAULT_LOCALITY); setDeliveryAddressState(''); setSavedAddresses([]); setActiveAddressId(null); setDemoOrders([]); setFavoriteRestaurantIds([]);
+
     const restore = async () => {
       try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        const raw = await AsyncStorage.getItem(storageKey);
         if (!raw) return;
         const saved = JSON.parse(raw) as Partial<PersistedAppState>;
         if (!mounted) return;
         if (Array.isArray(saved.items)) setItems(saved.items.filter((item): item is CartLine => Boolean(item && typeof item.id === 'string' && typeof item.restaurantId === 'string' && typeof item.restaurantName === 'string' && typeof item.itemName === 'string' && Number.isFinite(item.unitPrice) && item.unitPrice >= 0 && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 99)));
         if (typeof saved.deliveryAddress === 'string') setDeliveryAddressState(saved.deliveryAddress);
+        if (typeof saved.selectedLocality === 'string') setSelectedLocality(saved.selectedLocality);
         if (Array.isArray(saved.savedAddresses)) setSavedAddresses(saved.savedAddresses.filter((a): a is SavedAddress => Boolean(a && typeof a.id === 'string' && typeof a.formattedAddress === 'string' && ['Home','Work','Other'].includes(a.label))));
         if (typeof saved.activeAddressId === 'string') setActiveAddressId(saved.activeAddressId);
         if (Array.isArray(saved.favoriteRestaurantIds)) setFavoriteRestaurantIds(saved.favoriteRestaurantIds.filter((id): id is string => typeof id === 'string'));
@@ -54,16 +62,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           return { ...order, deliveryAddress: legacy.deliveryAddress || legacy.locality || '' };
         }));
       } catch { /* Ignore corrupt local cache and start clean. */ }
-      finally { if (mounted) setStateReady(true); }
+      finally { if (mounted) { hydratedKey.current=storageKey; setStateReady(true); } }
     };
     void restore();
     return () => { mounted = false; };
-  }, []);
+  }, [storageKey]);
   useEffect(() => {
-    if (!stateReady) return;
+    if (!stateReady || hydratedKey.current !== storageKey) return;
     const state: PersistedAppState = { items, selectedLocality, deliveryAddress, demoOrders, savedAddresses, activeAddressId, favoriteRestaurantIds };
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
-  }, [items, selectedLocality, deliveryAddress, demoOrders, savedAddresses, activeAddressId, favoriteRestaurantIds, stateReady]);
+    AsyncStorage.setItem(storageKey, JSON.stringify(state)).catch(() => {});
+  }, [items, selectedLocality, deliveryAddress, demoOrders, savedAddresses, activeAddressId, favoriteRestaurantIds, stateReady, storageKey]);
   const activeAddress = useMemo(() => savedAddresses.find(a => a.id === activeAddressId) || null, [savedAddresses, activeAddressId]);
   const setDeliveryAddress = useCallback((value: string) => setDeliveryAddressState(value), []);
   const saveAddress = useCallback((input: Omit<SavedAddress, 'id' | 'createdAt'> & { id?: string }) => {
@@ -73,7 +81,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setDeliveryAddressState(entry.formattedAddress);
     const locality = detectLocality(entry.formattedAddress); if (locality) setSelectedLocality(locality === 'Attur' ? 'Aattur' : locality);
     return entry;
-  }, []);
+  }, [storageKey]);
   const selectAddress = useCallback((id: string) => {
     const found = savedAddresses.find(a => a.id === id);
     if (!found) return;
